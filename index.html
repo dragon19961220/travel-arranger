@@ -67,7 +67,7 @@
     background-image:repeating-linear-gradient(transparent 0 26px, rgba(154,142,126,.28) 26px 27px);background-attachment:local;background-position:0 8px;line-height:27px}
   .grid{display:grid;gap:14px}
   .g-setup{grid-template-columns:2fr 1fr 1fr}
-  .g-fx{grid-template-columns:1fr 1fr 1fr 1fr}
+  .g-fx{grid-template-columns:1fr 1fr 1fr}
   @media (max-width:720px){.g-setup,.g-fx{grid-template-columns:1fr 1fr}}
   .hint,.cap{font-size:12px;color:var(--muted);margin:8px 0 0}
   .cap{margin:0}
@@ -291,6 +291,34 @@
   }
   @media print{#dayNav,#mbar{display:none !important}}
 
+  /* 旅伴與分帳 */
+  .members-box{margin-top:16px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:var(--hand)}
+  .mb-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+  .mb-head b{letter-spacing:.1em}
+  .mb-head small{color:var(--muted)}
+  #members{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .member{display:inline-flex;align-items:center;gap:4px;background:var(--paper2);border:1.5px solid var(--line);border-radius:var(--hand);padding:2px 4px 2px 8px}
+  .member .mi{font-size:12px;color:var(--muted)}
+  .member input{border:0;background:transparent;width:7.5em;padding:4px 2px}
+  .member button{padding:2px 6px}
+  .payer{font-size:12px;color:#6b5a48;background:rgba(217,191,127,.28);border-radius:var(--hand);padding:0 7px;white-space:nowrap;flex:0 0 auto}
+  .payer small{color:var(--muted)}
+  .pay-box{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:12px 14px;border:1.5px dashed rgba(217,191,127,.9);border-radius:var(--hand);background:rgba(239,220,174,.18)}
+  .f-like{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  .pay-box .chips{margin-top:0}
+  .pay-box .chips button.on{background:var(--yamabuki);border-color:#a8894a}
+  @media (max-width:520px){.pay-box{grid-template-columns:1fr}}
+  .txs{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+  .tx{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--paper2);border:1.5px solid var(--sumi);
+    border-radius:var(--hand);box-shadow:3px 3px 0 rgba(91,81,70,.12);font-size:17px}
+  .tx .arrow{color:var(--kaki);letter-spacing:-1px;font-size:14px}
+  .tx .amt{margin-left:auto;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+  .tx .amt small{font-size:12px;font-weight:400;color:var(--muted)}
+  .tx.done{justify-content:center;color:#6f8a5a}
+  .warn{margin:10px 0 0;padding:8px 12px;background:rgba(230,179,184,.3);border-radius:var(--hand2);font-size:13px}
+  .settle-t td.get{color:#5d7a47;font-weight:700} .settle-t td.give{color:#a0523c;font-weight:700}
+  @media (max-width:720px){ .tx{font-size:16px;padding:10px 12px} .tx .amt{width:100%;text-align:right;margin-left:0} .member input{width:6em} }
+
   /* 地圖相關 */
   .gmap{text-decoration:none;font-size:15px;line-height:1;padding:3px 4px;border-radius:6px;flex:0 0 auto}
   .gmap:hover{background:rgba(216,205,187,.5)}
@@ -412,7 +440,12 @@
       <label class="f">主要幣別（統計用）<input id="cur" placeholder="TWD" maxlength="6"></label>
       <label class="f">外幣（選填）<input id="fxCode" placeholder="JPY" maxlength="6"></label>
       <label class="f"><span>匯率：1 <b id="lblCur1">TWD</b> = ? <b id="lblFx1">JPY</b></span><input id="fxRate" type="number" step="any" min="0" placeholder="4.5"></label>
-      <label class="f">人數<input id="people" type="number" min="1" step="1" placeholder="2"></label>
+    </div>
+    <div class="members-box">
+      <div class="mb-head"><b>旅伴</b><small id="memberCount"></small></div>
+      <div id="members"></div>
+      <button type="button" id="addMember">＋ 新增旅伴</button>
+      <p class="hint" style="margin-top:6px">填上每位旅伴的名字，就可以在每筆花費選「誰付款」「誰分攤」，最後自動算出誰要給誰多少錢。</p>
     </div>
     <details class="adv">
       <summary>進階：Google 地圖金鑰（選填，讓座標改由 Google 地圖抓取）</summary>
@@ -447,7 +480,19 @@
     <div class="day-actions"><button data-act="add" data-day="__general">＋ 新增費用</button></div>
   </section>
 
-  <div class="sec-wrap"><div class="sec-head"><div class="r1"><b><span class="no">05</span>每日行程</b><i></i></div><div class="r2">Itinerary</div></div></div>
+  <section class="card">
+    <div class="sec-head"><div class="r1"><b><span class="no">05</span>雜支</b><i></i></div><div class="r2">Miscellaneous</div></div>
+    <p class="cap" style="margin:-6px 0 12px">零食、飲料、小費、寄放行李、手續費…不屬於某個行程的零碎花費都記在這裡</p>
+    <div id="misc" data-drop="__misc"></div>
+    <div class="day-actions"><button data-act="add" data-day="__misc">＋ 新增雜支</button></div>
+  </section>
+
+  <section class="card" id="settleCard">
+    <div class="sec-head"><div class="r1"><b><span class="no">06</span>分帳結算</b><i></i></div><div class="r2">Settle Up</div></div>
+    <div id="settle"></div>
+  </section>
+
+  <div class="sec-wrap"><div class="sec-head"><div class="r1"><b><span class="no">07</span>每日行程</b><i></i></div><div class="r2">Itinerary</div></div></div>
   <p class="drag-tip" id="dragTip">行程可以直接拖拉到別天或「行前」區；手機上請點開行程，用「日期」選單或「上移／下移」調整。三餐只能在同一天內調整順序。</p>
   <nav id="dayNav" aria-label="跳到某一天"></nav>
   <section id="days"></section>
@@ -482,6 +527,11 @@
         <label class="f">預算<input type="number" step="any" min="0" data-e="budget" placeholder="0"></label>
         <label class="f">實際花費<input type="number" step="any" min="0" data-e="actual" placeholder="0"></label>
         <label class="f">幣別<select data-e="cur"></select></label>
+      </div>
+      <div class="pay-box" id="payBox">
+        <label class="f">誰付款<select data-e="payer" id="edPayer"></select></label>
+        <div class="f-like"><span>誰分攤 <small class="hint" style="margin:0">（平均分）</small></span>
+          <div class="chips" id="edSplit"></div></div>
       </div>
       <div class="stay-box" id="stayBox">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -549,7 +599,7 @@
   /* ---------- 狀態 ---------- */
   function blank(){
     return {title:"", start:"", end:"", cur:"TWD", fxCode:"", fxRate:"", people:"",
-            general:[], days:{}, collapsed:{}, statMode:"actual"};
+            general:[], misc:[], members:[], days:{}, collapsed:{}, statMode:"actual", settleMode:"actual"};
   }
   function migrate(st){
     const map = {"景點":"體驗","活動":"體驗"};
@@ -565,6 +615,13 @@
     (st.general||[]).forEach(fix);
     Object.values(st.days||{}).forEach(d=>(d.items||[]).forEach(fix));
     if(st.statMode!=="budget") st.statMode = "actual";
+    if(!Array.isArray(st.misc)) st.misc = [];
+    if(!Array.isArray(st.members)) st.members = [];
+    if(!st.members.length && Math.floor(num(st.people))>0){
+      for(let i=1;i<=Math.min(20,Math.floor(num(st.people)));i++) st.members.push({id:uid(), name:`旅伴${i}`});
+    }
+    (st.misc||[]).forEach(fix);
+    if(st.settleMode!=="budget") st.settleMode = "actual";
     return st;
   }
   let state = load() || blank();
@@ -580,7 +637,7 @@
   const uid = () => Math.random().toString(36).slice(2,10);
   function newItem(extra){
     return Object.assign({id:uid(), kind:"custom", meal:"", time:"", title:"", desc:"",
-      cat:"體驗", budget:"", actual:"", cur:"main", checkin:"", checkout:"", spread:[], place:"", coord:""}, extra||{});
+      cat:"體驗", budget:"", actual:"", cur:"main", checkin:"", checkout:"", spread:[], place:"", coord:"", payer:"", split:null}, extra||{});
   }
 
   /* ---------- 日期 ---------- */
@@ -642,6 +699,7 @@
       } else out.push({it, key:origin, frac:1, origin});
     };
     state.general.forEach(it=>push(it, "__general"));
+    state.misc.forEach(it=>push(it, "__misc"));
     days.forEach(k=>{ if(state.days[k]) state.days[k].items.forEach(it=>push(it, k)); });
     return out;
   }
@@ -677,7 +735,8 @@
         ${(it.place||it.title||it.coord)?`<a class="gmap" href="${esc(mapUrl(it))}" target="_blank" rel="noopener" title="在 Google 地圖查看「${esc(it.place||it.title)}」">📍</a>`:""}
         ${parseCoord(it.coord)?`<span class="has-desc" title="已有座標，會畫進航海圖">⚓</span>`:""}
         ${nights?`<span class="has-desc">${it.cat==="住宿"?"🛏":"↔"} 分攤 ${nights} ${unit(it)}</span>`:""}
-        ${it.desc?`<span class="has-desc" title="${esc(it.desc)}">📝</span>`:""}</div>
+        ${it.desc?`<span class="has-desc" title="${esc(it.desc)}">📝</span>`:""}
+        ${payBadge(it)}</div>
       <div class="amt b"><span>預算</span>${amtHTML(it.budget,it)}</div>
       <div class="amt a"><span>實際</span>${amtHTML(it.actual,it)}</div>
       <div class="tools">
@@ -704,7 +763,14 @@
     return `預算 ${money(g.b)}／實際 <span class="${cls}">${money(g.a)}</span> ${esc(curName())}`;
   }
 
+  function renderMisc(){
+    const items = state.misc;
+    $("misc").innerHTML = items.length
+      ? items.map((it,i)=>itemHTML(it,"__misc",i,items.length)).join("")
+      : `<div class="hint" style="margin:0 0 8px">還沒有雜支。按下方按鈕新增，記得選誰付款。</div>`;
+  }
   function renderGeneral(){
+    renderMisc();
     const items = state.general;
     $("general").innerHTML = items.length
       ? items.map((it,i)=>itemHTML(it,"__general",i,items.length)).join("")
@@ -719,7 +785,7 @@
     }
     list.forEach(ensureDay);
     agg = agg || aggregate();
-    $("dayNav").innerHTML = `<button type="button" data-jump="__general">行前</button>` +
+    $("dayNav").innerHTML = `<button type="button" data-jump="__general">行前</button><button type="button" data-jump="__misc">雜支</button><button type="button" data-jump="__settle">分帳</button>` +
       list.map((k,i)=>`<button type="button" data-jump="${k}">D${i+1}<small>${labelDate(k).replace(/（.）/,"")}</small></button>`).join("");
     $("days").innerHTML = list.map((key,i)=>{
       const day = state.days[key];
@@ -748,7 +814,7 @@
   function renderSummary(agg){
     let b=0, a=0; Object.values(agg.by).forEach(g=>{ b+=g.b; a+=g.a; });
     const diff = a - b, c = esc(curName());
-    const ppl = Math.max(1, Math.floor(num(state.people)) || 1);
+    const ppl = peopleCount();
     $("summary").innerHTML = `
       <div class="stat"><div class="k">總預算（${c}）</div><div class="v">${money(b)}</div></div>
       <div class="stat"><div class="k">實際花費（${c}）</div><div class="v">${money(a)}</div></div>
@@ -759,6 +825,7 @@
   function dayRows(agg){
     const rows = [];
     if(agg.by.__general) rows.push({key:"__general", label:"行前／不分日", sub:"", g:agg.by.__general});
+    if(agg.by.__misc) rows.push({key:"__misc", label:"雜支", sub:"", g:agg.by.__misc});
     dayList().forEach((k,i)=>rows.push({key:k, label:"Day "+(i+1), sub:labelDate(k), g:agg.by[k] || {b:0,a:0,cats:{}}}));
     return rows;
   }
@@ -811,26 +878,26 @@
   }
 
   function renderSetup(){
-    ["title","start","end","cur","fxCode","fxRate","people"].forEach(k=>{ if(document.activeElement!==$(k)) $(k).value = state[k] || ""; });
+    ["title","start","end","cur","fxCode","fxRate"].forEach(k=>{ if(document.activeElement!==$(k)) $(k).value = state[k] || ""; });
     $("lblCur1").textContent = curName();
     $("lblFx1").textContent = fxName() || "外幣";
   }
-  function renderNumbers(){ const agg = aggregate(); renderSummary(agg); renderStats(agg); return agg; }
-  function renderAll(){ renderSetup(); renderGeneral(); const agg = renderNumbers(); renderDays(agg); }
+  function renderNumbers(){ const agg = aggregate(); renderSummary(agg); renderStats(agg); renderSettle(); return agg; }
+  function renderAll(){ renderSetup(); renderMembers(); renderGeneral(); const agg = renderNumbers(); renderDays(agg); }
 
   /* ---------- 互動 ---------- */
   function findItem(dayKey, id){
-    const arr = dayKey === "__general" ? state.general : (state.days[dayKey]||{}).items || [];
+    const arr = dayKey === "__general" ? state.general : dayKey === "__misc" ? state.misc : (state.days[dayKey]||{}).items || [];
     const idx = arr.findIndex(it=>it.id===id);
     return {arr, idx, it: arr[idx]};
   }
 
-  ["title","start","end","cur","fxCode","fxRate","people"].forEach(k=>{
+  ["title","start","end","cur","fxCode","fxRate"].forEach(k=>{
     $(k).addEventListener("input", e=>{
       state[k] = e.target.value;
       if(k==="start" && state.start && (!state.end || state.end < state.start)){ state.end = state.start; $("end").value = state.end; }
       save();
-      if(k==="title"||k==="people"){ renderNumbers(); return; }
+      if(k==="title"){ renderNumbers(); return; }
       renderAll();
     });
   });
@@ -849,10 +916,10 @@
     }
     if(act==="add"){
       const k = btn.dataset.day;
-      const arr = k==="__general" ? state.general : ensureDay(k).items;
-      const it = newItem(k==="__general" ? {cat:"住宿"} : {cat:"體驗"});
+      const arr = arrOf(k);
+      const it = newItem(k==="__general" ? {cat:"住宿"} : k==="__misc" ? {cat:"其他"} : {cat:"體驗"});
       const dinnerIdx = arr.findIndex(x=>x.kind==="meal" && x.meal==="dinner");
-      if(k!=="__general" && dinnerIdx>=0) arr.splice(dinnerIdx,0,it); else arr.push(it);
+      if(!k.startsWith("__") && dinnerIdx>=0) arr.splice(dinnerIdx,0,it); else arr.push(it);
       save(); openEditor(k, it.id, true); return;
     }
     if(act==="sort"){
@@ -868,7 +935,7 @@
     if(act==="del"){ deleteItem(box.dataset.day, box.dataset.id); return; }
     if(act==="up" && idx>0) [arr[idx-1],arr[idx]]=[arr[idx],arr[idx-1]];
     if(act==="down" && idx<arr.length-1) [arr[idx+1],arr[idx]]=[arr[idx],arr[idx+1]];
-    save(); box.dataset.day==="__general" ? renderGeneral() : renderDays();
+    save(); box.dataset.day.startsWith("__") ? renderGeneral() : renderDays();
   });
 
   /* ---------- 手機：底部工具列、跳到某天、編輯視窗內移動 ---------- */
@@ -877,8 +944,8 @@
     if(e.target.closest("#mTop")){ window.scrollTo({top:0, behavior:"smooth"}); return; }
     const j = e.target.closest("[data-jump]"); if(!j) return;
     const k = j.dataset.jump;
-    if(k!=="__general" && state.collapsed[k]){ state.collapsed[k] = false; save(); renderDays(); }
-    const el = k==="__general" ? $("general").closest("section") : document.querySelector(`[data-drop="${k}"]`);
+    if(!k.startsWith("__") && state.collapsed[k]){ state.collapsed[k] = false; save(); renderDays(); }
+    const el = k==="__general" ? $("general").closest("section") : k==="__misc" ? $("misc").closest("section") : k==="__settle" ? $("settleCard") : document.querySelector(`[data-drop="${k}"]`);
     if(el){ const nav = $("dayNav").getBoundingClientRect().height || 0;
       window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - nav - 8, behavior:"smooth"}); }
   });
@@ -907,6 +974,130 @@
     $("edUp").disabled = idx<=0; $("edDown").disabled = idx>=arr.length-1;
   }
 
+  /* ---------- 旅伴與分帳 ---------- */
+  const members = ()=> (state.members||[]).filter(m=>(m.name||"").trim());
+  const memberName = id => { const m = (state.members||[]).find(x=>x.id===id); return m ? (m.name||"").trim() || "（未命名）" : ""; };
+  function peopleCount(){ return members().length || 1; }
+  const splitOf = it => {
+    const all = members().map(m=>m.id);
+    if(!Array.isArray(it.split) || !it.split.length) return all;
+    const v = it.split.filter(id=>all.includes(id));
+    return v.length ? v : all;
+  };
+  function payBadge(it){
+    if(!members().length || !it.payer || !memberName(it.payer)) return "";
+    const all = members().length, n = splitOf(it).length;
+    return `<span class="payer" title="${esc(memberName(it.payer))} 付款${n<all?`，${n} 人分攤`:""}">💳 ${esc(memberName(it.payer))}${n<all?`<small>・${n}人分</small>`:""}</span>`;
+  }
+  function renderMembers(){
+    const ms = state.members || [];
+    $("members").innerHTML = ms.map((m,i)=>`<span class="member"><span class="mi">${i+1}</span>
+      <input data-member="${m.id}" value="${esc(m.name)}" placeholder="名字" maxlength="12">
+      <button type="button" class="ghost" data-delmember="${m.id}" title="移除">✕</button></span>`).join("");
+    $("memberCount").textContent = members().length ? `${members().length} 人` : "還沒填旅伴";
+  }
+  $("addMember").addEventListener("click", ()=>{
+    state.members.push({id:uid(), name:""}); save(); renderMembers();
+    const ins = document.querySelectorAll("#members input"); if(ins.length) ins[ins.length-1].focus();
+  });
+  document.addEventListener("input", e=>{
+    const id = e.target.dataset && e.target.dataset.member; if(!id) return;
+    const m = state.members.find(x=>x.id===id); if(!m) return;
+    m.name = e.target.value; save();
+    $("memberCount").textContent = members().length ? `${members().length} 人` : "還沒填旅伴";
+    clearTimeout(window.__mT); window.__mT = setTimeout(()=>{ renderGeneral(); renderDays(renderNumbers()); }, 400);
+  });
+  document.addEventListener("click", e=>{
+    const b = e.target.closest("[data-delmember]"); if(!b) return;
+    const id = b.dataset.delmember;
+    const used = allItems().some(it=>it.payer===id);
+    if(used && b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="確定?"; setTimeout(()=>{ b.dataset.armed=""; b.textContent="✕"; },3000); return; }
+    state.members = state.members.filter(m=>m.id!==id);
+    allItems().forEach(it=>{ if(it.payer===id) it.payer=""; if(Array.isArray(it.split)) it.split = it.split.filter(x=>x!==id); });
+    save(); renderMembers(); renderGeneral(); renderDays(renderNumbers());
+  });
+  function allItems(){
+    const a = [...state.general, ...state.misc];
+    Object.values(state.days).forEach(d=>a.push(...d.items));
+    return a;
+  }
+  // 結算：每人付了多少、應分攤多少，再用最少次數的轉帳結清
+  function settlement(mode){
+    const f = mode==="budget" ? "budget" : "actual";
+    const ms = members(), bal = {}, paid = {}, owe = {};
+    ms.forEach(m=>{ bal[m.id]=0; paid[m.id]=0; owe[m.id]=0; });
+    let noPayer = 0, noPayerAmt = 0, total = 0;
+    const days = new Set(dayList());
+    const items = [...state.general, ...state.misc];
+    Object.entries(state.days).forEach(([k,d])=>{ if(days.has(k)) items.push(...d.items); });
+    items.forEach(it=>{
+      const amt = toMain(num(it[f]), it.cur); if(!amt) return;
+      total += amt;
+      if(!it.payer || !(it.payer in bal)){ noPayer++; noPayerAmt += amt; return; }
+      paid[it.payer] += amt; bal[it.payer] += amt;
+      const sp = splitOf(it), share = amt / sp.length;
+      sp.forEach(id=>{ owe[id] += share; bal[id] -= share; });
+    });
+    const cred = ms.map(m=>({id:m.id, v:bal[m.id]})).filter(x=>x.v>0.5).sort((a,b)=>b.v-a.v);
+    const debt = ms.map(m=>({id:m.id, v:-bal[m.id]})).filter(x=>x.v>0.5).sort((a,b)=>b.v-a.v);
+    const tx = [];
+    let i=0, j=0;
+    while(i<debt.length && j<cred.length){
+      const x = Math.min(debt[i].v, cred[j].v);
+      tx.push({from:debt[i].id, to:cred[j].id, amt:x});
+      debt[i].v -= x; cred[j].v -= x;
+      if(debt[i].v<0.5) i++; if(cred[j].v<0.5) j++;
+    }
+    return {ms, paid, owe, bal, tx, noPayer, noPayerAmt, total};
+  }
+  function renderSettle(){
+    const c = esc(curName());
+    if(members().length < 2){
+      $("settle").innerHTML = `<div class="empty" style="padding:22px">在「01 旅程設定」填上至少兩位旅伴的名字，<br>每筆花費選好「誰付款」，這裡就會自動算出誰要給誰多少錢。</div>`;
+      return;
+    }
+    const mode = state.settleMode;
+    const r = settlement(mode);
+    const word = mode==="budget" ? "預算" : "實際花費";
+    const seg = `<div class="seg" id="settleMode"><button data-smode="actual" class="${mode==="actual"?"on":""}">依實際花費</button><button data-smode="budget" class="${mode==="budget"?"on":""}">依預算試算</button></div>`;
+    const rows = r.ms.map(m=>{ const b = r.bal[m.id];
+      return `<tr><td class="lbl"><b>${esc(m.name)}</b></td><td>${money(r.paid[m.id])}</td><td>${money(r.owe[m.id])}</td>
+        <td class="${b>0.5?"get":b<-0.5?"give":""}">${b>0.5?"應收 "+money(b):b<-0.5?"應付 "+money(-b):"剛好"}</td></tr>`; }).join("");
+    const txs = r.tx.length ? r.tx.map(t=>`<li class="tx"><b>${esc(memberName(t.from))}</b><span class="arrow">──給──▶</span><b>${esc(memberName(t.to))}</b><span class="amt">${money(t.amt)} <small>${c}</small></span></li>`).join("")
+      : `<li class="tx done">✓ 不用互相轉帳，大家都剛好</li>`;
+    const warn = r.noPayer ? `<p class="warn">⚠ 有 ${r.noPayer} 筆${word}（共 ${money(r.noPayerAmt)} ${c}）還沒選付款人，沒有算進分帳。點開那筆花費，在「誰付款」選一下。</p>` : "";
+    $("settle").innerHTML = `<div class="stats-head" style="margin-bottom:4px"><h3 class="st" style="margin:0">｜ 結清方式 ｜</h3>${seg}</div>
+      <ul class="txs">${txs}</ul>${warn}
+      <h3 class="st" style="margin-top:18px">｜ 每人明細 ｜</h3>
+      <table class="cat settle-t"><tr><th>旅伴</th><th>付了</th><th>應分攤</th><th>結果</th></tr>${rows}
+      <tr class="total"><td>合計（${c}）</td><td>${money(r.ms.reduce((x,m)=>x+r.paid[m.id],0))}</td><td>${money(r.ms.reduce((x,m)=>x+r.owe[m.id],0))}</td><td></td></tr></table>
+      <p class="cap" style="margin-top:6px">每筆花費依「誰分攤」平均分；外幣依匯率換成 ${c} 計算。轉帳方式已經算成最少筆數。</p>`;
+  }
+  document.addEventListener("click", e=>{
+    const b = e.target.closest("[data-smode]"); if(!b) return;
+    state.settleMode = b.dataset.smode; save(); renderSettle();
+  });
+  // 編輯視窗：誰付款、誰分攤
+  function updatePayBox(it){
+    const ms = members();
+    $("payBox").style.display = ms.length ? "" : "none";
+    if(!ms.length) return;
+    $("edPayer").innerHTML = `<option value="">（還沒選）</option>` + ms.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");
+    $("edPayer").value = it.payer && ms.some(m=>m.id===it.payer) ? it.payer : "";
+    const sp = new Set(splitOf(it));
+    $("edSplit").innerHTML = ms.map(m=>`<button type="button" data-split="${m.id}" class="${sp.has(m.id)?"on":""}">${esc(m.name)}</button>`).join("") +
+      `<button type="button" class="ghost" data-splitall="1">全部</button>`;
+  }
+  $("edSplit").addEventListener("click", e=>{
+    if(!editing) return; const {it} = findItem(editing.day, editing.id); if(!it) return;
+    if(e.target.closest("[data-splitall]")){ it.split = null; save(); updatePayBox(it); return; }
+    const b = e.target.closest("[data-split]"); if(!b) return;
+    const set = new Set(splitOf(it)), id = b.dataset.split;
+    if(set.has(id)){ if(set.size===1) return; set.delete(id); } else set.add(id);
+    it.split = set.size===members().length ? null : [...set];
+    save(); updatePayBox(it);
+  });
+
   /* ---------- 刪除＋復原 ---------- */
   let lastDeleted = null, toastTimer = null;
   function deleteItem(day, id){
@@ -932,7 +1123,7 @@
   });
 
   /* ---------- 移動行程（拖拉／編輯視窗） ---------- */
-  function arrOf(key){ return key==="__general" ? state.general : ensureDay(key).items; }
+  function arrOf(key){ return key==="__general" ? state.general : key==="__misc" ? state.misc : ensureDay(key).items; }
   function moveItem(fromDay, id, toDay, beforeId, after){
     const src = findItem(fromDay, id); if(!src.it) return false;
     if(src.it.kind==="meal" && toDay!==fromDay) return false;
@@ -942,13 +1133,13 @@
     if(beforeId){ at = dst.findIndex(x=>x.id===beforeId); if(at<0) at = dst.length; else if(after) at++; }
     else {
       const dinner = dst.findIndex(x=>x.kind==="meal" && x.meal==="dinner");
-      at = toDay!=="__general" && dinner>=0 ? dinner : dst.length;
+      at = !toDay.startsWith("__") && dinner>=0 ? dinner : dst.length;
     }
     dst.splice(at,0,src.it);
     save(); return true;
   }
   function dayOptions(){
-    return `<option value="__general">行前／不分日</option>` +
+    return `<option value="__general">行前／不分日</option><option value="__misc">雜支</option>` +
       dayList().map((k,i)=>`<option value="${k}">Day ${i+1}　${labelDate(k)}</option>`).join("");
   }
 
@@ -983,7 +1174,7 @@
   document.addEventListener("drop", e=>{
     const t = dropTarget(e); clearMarks(); if(!t || t.bad) return;
     e.preventDefault();
-    if(t.toDay!=="__general" && state.collapsed[t.toDay]) state.collapsed[t.toDay] = false;
+    if(!t.toDay.startsWith("__") && state.collapsed[t.toDay]) state.collapsed[t.toDay] = false;
     if(moveItem(drag.day, drag.id, t.toDay, t.over && t.over.dataset.id, t.after)){ renderGeneral(); renderDays(renderNumbers()); }
     drag = null;
   });
@@ -1010,7 +1201,7 @@
     dlg.querySelector('[data-e="title"]').placeholder = isMeal ? `${m.label}的店名或地點` : "例如：北海道神宮";
     $("edDelete").style.visibility = isMeal ? "hidden" : "visible";
     $("edDelete").dataset.armed = ""; $("edDelete").textContent = "刪除";
-    updateStayBox(it); updatePlaceBox(it);
+    updateStayBox(it); updatePlaceBox(it); updatePayBox(it);
     dlg.showModal(); updateMoveBtns();
     if(isNew || !matchMedia("(pointer:coarse)").matches) setTimeout(()=>dlg.querySelector('[data-e="title"]').focus(), 30);
   }
@@ -1477,7 +1668,7 @@
       frac = frac==null ? 1 : frac;
       const b = num(it.budget)*frac, a = num(it.actual)*frac, cl = esc(curOf(it));
       return `<tr class="${extra?"share":""}"><td class="t">${extra?"":esc(it.time)}</td><td style="white-space:nowrap">${catLabel(it)}</td>
-        <td><b>${esc(it.title)||"—"}</b>${extra?`　<span class="d">${extra}</span>`:""}${!extra&&it.desc?`<div class="d">${esc(it.desc)}</div>`:""}</td>
+        <td><b>${esc(it.title)||"—"}</b>${!extra && it.payer && memberName(it.payer) && members().length ? `　<span class="d">💳${esc(memberName(it.payer))}</span>`:""}${extra?`　<span class="d">${extra}</span>`:""}${!extra&&it.desc?`<div class="d">${esc(it.desc)}</div>`:""}</td>
         <td class="n">${b?money(b)+" "+cl:""}</td><td class="n">${a?money(a)+" "+cl:""}</td></tr>`;
     };
     const head = `<tr><th>時間</th><th>類別</th><th>行程／介紹</th><th class="n">預算</th><th class="n">實際</th></tr>`;
@@ -1487,7 +1678,7 @@
     let B=0, A=0; rows.forEach(r=>{ B+=r.g.b; A+=r.g.a; });
     let html = `<div class="p-cover"><h1 class="p-title">${esc(state.title)||"旅遊行程"}</h1>
       <div class="p-sub">${list.length?`${esc(state.start)} ～ ${esc(list[list.length-1])}　共 ${list.length} 天`:""}
-      ${num(state.people)?`　${Math.floor(num(state.people))} 人`:""}
+      ${members().length?`　旅伴：${members().map(m=>esc(m.name)).join("、")}`:""}
       ${fx && num(state.fxRate)?`　匯率 1 ${c} = ${esc(state.fxRate)} ${esc(fx)}`:""}</div>
       <span class="pill">行程・預算・實際花費</span></div>
       <div class="p-stats"><div>總預算 <b>${money(B)}</b> ${c}</div><div>實際花費 <b>${money(A)}</b> ${c}</div><div>差額 <b>${money(A-B)}</b> ${c}</div></div>`;
@@ -1498,6 +1689,18 @@
     if(used.length) html += `<div class="p-day"><h3>分類花費統計</h3><table class="p"><tr><th>分類</th><th class="n">預算</th><th class="n">實際</th><th class="n">實際占比</th></tr>` +
       used.map(x=>`<tr><td>${x.cat}</td><td class="n">${money(x.b)}</td><td class="n">${money(x.a)}</td><td class="n">${pct(x.a,A)}</td></tr>`).join("") +
       `<tr class="tot"><td>合計（${c}）</td><td class="n">${money(B)}</td><td class="n">${money(A)}</td><td class="n">${A?"100%":"—"}</td></tr></table></div>`;
+    if(members().length>=2){
+      const r = settlement("actual");
+      if(r.total){
+        html += `<div class="p-day"><h3>分帳結算（依實際花費）</h3><table class="p"><tr><th>旅伴</th><th class="n">付了</th><th class="n">應分攤</th><th class="n">結果</th></tr>` +
+          r.ms.map(m=>{ const b=r.bal[m.id]; return `<tr><td>${esc(m.name)}</td><td class="n">${money(r.paid[m.id])}</td><td class="n">${money(r.owe[m.id])}</td><td class="n">${b>0.5?"應收 "+money(b):b<-0.5?"應付 "+money(-b):"剛好"}</td></tr>`; }).join("") +
+          `</table><div class="p-note" style="margin-top:6px">${r.tx.length ? r.tx.map(t=>`${esc(memberName(t.from))} → ${esc(memberName(t.to))}：${money(t.amt)} ${c}`).join("　｜　") : "大家都剛好，不用轉帳"}
+          ${r.noPayer?`（另有 ${r.noPayer} 筆未選付款人，未計入）`:""}</div></div>`;
+      }
+    }
+    if(state.misc.length){
+      html += `<div class="p-day"><h3>雜支</h3><table class="p it">${head}${state.misc.map(it=>row(it)).join("")}${tot(agg.by.__misc)}</table></div>`;
+    }
     if(state.general.length){
       const note = state.general.some(isStay) ? `<div class="p-note">標示分攤的費用已平均算進各天，下方小計只算未分攤的部分。</div>` : "";
       html += `<div class="p-day"><h3>行前／不分日的費用</h3>${note}<table class="p it">${head}${state.general.map(it=>row(it)).join("")}${tot(agg.by.__general,"未分攤小計")}</table></div>`;
