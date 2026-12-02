@@ -63,6 +63,7 @@
   input,select,textarea{font:inherit;color:var(--ink);background:var(--paper2);width:100%;padding:7px 10px;
     border:1.5px solid var(--line);border-radius:var(--hand2)}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);background:#fff}
+  input.bad{border-color:#c0704f;background:#fbecea}
   textarea{resize:vertical;min-height:110px;line-height:1.8;
     background-image:repeating-linear-gradient(transparent 0 26px, rgba(154,142,126,.28) 26px 27px);background-attachment:local;background-position:0 8px;line-height:27px}
   .grid{display:grid;gap:14px}
@@ -510,7 +511,7 @@
     <div class="ed-head"><b id="edTitle">編輯行程</b><button type="button" class="ghost" id="edClose" aria-label="關閉">✕</button></div>
     <div class="ed-body">
       <div class="ed-row">
-        <label class="f">時間（選填）<input type="time" data-e="time"></label>
+        <label class="f">時間（選填，24 小時制）<input type="text" data-e="time" id="edTime" inputmode="numeric" maxlength="5" placeholder="例如 09:30、18:00" autocomplete="off"></label>
         <label class="f" id="edCatWrap">類別<select data-e="cat"></select></label>
       </div>
       <label class="f" id="edDayWrap">日期（可移到別天）<select id="edDay"></select></label>
@@ -1240,7 +1241,31 @@
     if(to!==editing.day && moveItem(editing.day, editing.id, to)) editing.day = to;
     updateMoveBtns();
   });
+  /* 時間：24 小時制，輸入 930、0930、9:30、21.5 都會整理成 HH:MM */
+  function normTime(v){
+    v = String(v||"").trim().replace(/[：.．。\s]/g, ":");
+    if(!v) return "";
+    let h, m;
+    if(v.includes(":")){ const [a,b] = v.split(":"); h = parseInt(a,10); m = parseInt(b||"0",10); if(b && b.length===1) m = m*10; }
+    else if(/^\d{1,2}$/.test(v)){ h = parseInt(v,10); m = 0; }
+    else if(/^\d{3,4}$/.test(v)){ h = parseInt(v.slice(0,-2),10); m = parseInt(v.slice(-2),10); }
+    else return null;
+    if(!(h>=0 && h<=23 && m>=0 && m<=59)) return null;
+    return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+  }
+  $("edTime").addEventListener("blur", e=>{
+    if(!editing) return; const {it} = findItem(editing.day, editing.id); if(!it) return;
+    const t = normTime(e.target.value);
+    if(t===null){ e.target.classList.add("bad"); e.target.title = "請填 00:00～23:59"; return; }
+    e.target.classList.remove("bad"); e.target.value = t; it.time = t; save();
+  });
   dlg.addEventListener("input", e=>{
+    if(e.target.id==="edTime"){
+      if(!editing) return; const {it} = findItem(editing.day, editing.id); if(!it) return;
+      const t = normTime(e.target.value);
+      if(t!==null){ it.time = t; e.target.classList.remove("bad"); save(); }
+      return;
+    }
     const f = e.target.dataset.e; if(!f || !editing) return;
     const {it} = findItem(editing.day, editing.id); if(!it) return;
     it[f] = e.target.value;
