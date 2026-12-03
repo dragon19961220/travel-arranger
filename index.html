@@ -396,7 +396,7 @@
     table.p.it{table-layout:fixed}
     table.p.it th:nth-child(1){width:50px} table.p.it th:nth-child(2){width:48px}
     table.p.it th:nth-child(4),table.p.it th:nth-child(5){width:96px}
-    table.p th,table.p td{border-bottom:1px dashed #d8cdbb;padding:4px 6px;vertical-align:top;text-align:left}
+    table.p th,table.p td{border-bottom:1px dashed #d8cdbb;padding:3px 6px;vertical-align:top;text-align:left}
     table.p th{background:#f3ead8;font-size:9pt;color:#5b5146;font-weight:400}
     table.p td.n,table.p th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     table.p td.t{white-space:nowrap}
@@ -405,7 +405,9 @@
     table.p tr.tot td{font-weight:700;border-top:1.5px solid #5b5146;border-bottom:0}
     tr{break-inside:avoid}
     .p-chart{margin:4px 0 8px;break-inside:avoid}
-    .p-chart svg{width:100%;height:auto;max-height:115mm}
+    .p-daypage{break-before:page;page-break-before:always;margin-top:0}
+    .p-daypage h3{margin-top:0}
+    .p-chart{text-align:center} .p-chart svg{width:auto;max-width:100%;height:auto;max-height:80mm}
     .p-day{break-inside:auto}
     #chartDlg{display:none !important}
   }
@@ -1752,7 +1754,7 @@
       const d = state.days[k]; if(!d) return;
       const shares = agg.es.filter(e=>e.key===k && e.night && e.origin!==k);
       const st = dayStops(k).stops;
-      html += `<div class="p-day"><h3><span class="dno">DAY ${String(i+1).padStart(2,"0")}</span>${labelDate(k)}</h3>
+      html += `<div class="p-day p-daypage"><h3><span class="dno">DAY ${String(i+1).padStart(2,"0")}</span>${labelDate(k)}</h3>
         ${d.note?`<div class="p-note">${esc(d.note)}</div>`:""}
         ${st.length>=2?`<div class="p-chart">${chartForDay(k)}</div>`:""}
         <table class="p it">${head}${d.items.map(it=>row(it)).join("")}
