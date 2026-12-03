@@ -154,6 +154,7 @@
   .item .tools{display:flex;justify-content:flex-end}
   .item .tools .del:hover{background:rgba(230,179,184,.5)}
   .item .tools .del-sp{display:inline-block;width:27px}
+  .addmeal{border:1.5px dashed var(--line) !important;color:var(--muted)}
   @media (max-width:720px){
     .item{grid-template-columns:40px 1fr 1fr 84px;row-gap:2px}
     .item .t{grid-row:1;grid-column:1}
@@ -668,6 +669,7 @@
     if(!state.days[key]) state.days[key] = {note:"", items:[]};
     const day = state.days[key];
     MEALS.forEach(m=>{
+      if((day.skip||{})[m.key]) return;   // 這一餐被刪掉（略過）了
       if(!day.items.some(it=>it.kind==="meal" && it.meal===m.key)) day.items.push(newItem({kind:"meal", meal:m.key, cat:"餐飲"}));
     });
     return day;
@@ -743,7 +745,7 @@
       <div class="tools">
         <button class="ghost" title="上移" data-act="up" ${idx===0?"disabled":""}>↑</button>
         <button class="ghost" title="下移" data-act="down" ${idx===total-1?"disabled":""}>↓</button>
-        ${isMeal ? `<span class="del-sp"></span>` : `<button class="ghost del" title="刪除" data-act="del">✕</button>`}
+        <button class="ghost del" title="${isMeal?"略過這一餐":"刪除"}" data-act="del">✕</button>
       </div>
     </div>`;
   }
@@ -806,6 +808,7 @@
           <div class="day-actions">
             <button data-act="add" data-day="${key}">＋ 新增行程</button>
             <button class="ghost" data-act="sort" data-day="${key}">依時間排序</button>
+            ${MEALS.filter(m=>(day.skip||{})[m.key]).map(m=>`<button class="ghost addmeal" data-act="addmeal" data-day="${key}" data-meal="${m.key}">＋ 加回${m.label}</button>`).join("")}
           </div>
         </div>
       </section>`;
@@ -922,6 +925,16 @@
       const dinnerIdx = arr.findIndex(x=>x.kind==="meal" && x.meal==="dinner");
       if(!k.startsWith("__") && dinnerIdx>=0) arr.splice(dinnerIdx,0,it); else arr.push(it);
       save(); openEditor(k, it.id, true); return;
+    }
+    if(act==="addmeal"){
+      const k = btn.dataset.day, mk = btn.dataset.meal, day = state.days[k]; if(!day) return;
+      if(day.skip) delete day.skip[mk];
+      const it = newItem({kind:"meal", meal:mk, cat:"餐飲"});
+      const dinner = day.items.findIndex(x=>x.kind==="meal" && x.meal==="dinner");
+      if(mk==="breakfast") day.items.unshift(it);
+      else if(mk==="lunch" && dinner>=0) day.items.splice(dinner,0,it);
+      else day.items.push(it);
+      save(); renderDays(renderNumbers()); return;
     }
     if(act==="sort"){
       const day = state.days[btn.dataset.day];
@@ -1103,11 +1116,13 @@
   let lastDeleted = null, toastTimer = null;
   function deleteItem(day, id){
     const {arr, idx, it} = findItem(day, id);
-    if(!it || it.kind==="meal") return;
+    if(!it) return;
     arr.splice(idx,1);
+    if(it.kind==="meal" && state.days[day]){ state.days[day].skip = Object.assign({}, state.days[day].skip, {[it.meal]:true}); }
     lastDeleted = {day, idx, it};
     save(); renderGeneral(); renderDays(renderNumbers());
-    showToast(`已刪除「${it.title || "未命名行程"}」`);
+    const ml = it.kind==="meal" ? (MEALS.find(m=>m.key===it.meal)||{}).label : "";
+    showToast(it.kind==="meal" ? `已略過這天的${ml}${it.title?`（${it.title}）`:""}` : `已刪除「${it.title || "未命名行程"}」`);
   }
   function showToast(msg){
     const t = $("toast");
@@ -1118,7 +1133,9 @@
   document.addEventListener("click", e=>{
     if(!e.target.closest("#toastUndo") || !lastDeleted) return;
     const {day, idx, it} = lastDeleted; lastDeleted = null;
-    const arr = arrOf(day); arr.splice(Math.min(idx, arr.length), 0, it);
+    if(it.kind==="meal" && state.days[day] && state.days[day].skip) delete state.days[day].skip[it.meal];
+    const arr = day.startsWith("__") ? arrOf(day) : state.days[day].items;   // 先放回，避免 ensureDay 另外補一餐
+    arr.splice(Math.min(idx, arr.length), 0, it);
     save(); renderGeneral(); renderDays(renderNumbers());
     $("toast").classList.remove("show");
   });
@@ -1200,8 +1217,9 @@
     curSel.value = it.cur==="fx" && fxName() ? "fx" : "main";
     ["time","title","desc","budget","actual","checkin","checkout","place","coord"].forEach(f=>{ dlg.querySelector(`[data-e="${f}"]`).value = it[f] || ""; });
     dlg.querySelector('[data-e="title"]').placeholder = isMeal ? `${m.label}的店名或地點` : "例如：北海道神宮";
-    $("edDelete").style.visibility = isMeal ? "hidden" : "visible";
-    $("edDelete").dataset.armed = ""; $("edDelete").textContent = "刪除";
+    $("edDelete").style.visibility = "visible";
+    $("edDelete").textContent = isMeal ? "略過這一餐" : "刪除";
+    $("edDelete").dataset.armed = ""; $("edDelete").textContent = isMeal ? "略過這一餐" : "刪除";
     updateStayBox(it); updatePlaceBox(it); updatePayBox(it);
     dlg.showModal(); updateMoveBtns();
     if(isNew || !matchMedia("(pointer:coarse)").matches) setTimeout(()=>dlg.querySelector('[data-e="title"]').focus(), 30);
