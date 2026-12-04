@@ -282,7 +282,7 @@
     textarea{min-height:96px}
 
     /* 底部工具列 */
-    #mbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;
+    #mbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;
       background:rgba(251,248,241,.97);border-top:1.5px solid var(--sumi);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
     #mbar button{display:flex;flex-direction:column;align-items:center;gap:0;border:0;box-shadow:none;background:transparent;
       font-size:11px;padding:4px 2px;color:var(--ink)}
@@ -406,6 +406,9 @@
     tr{break-inside:avoid}
     .p-chart{margin:4px 0 8px;break-inside:avoid}
     .p-daypage{break-before:page;page-break-before:always;margin-top:0}
+    table.p.it.plain th:nth-child(4){width:150px;text-align:left}
+    table.p.it.plain th:nth-child(5){width:auto}
+    table.p td.pl{color:#7d7163;font-size:9pt}
     .p-daypage h3{margin-top:0}
     .p-chart{text-align:center} .p-chart svg{width:auto;max-width:100%;height:auto;max-height:80mm}
     .p-day{break-inside:auto}
@@ -423,7 +426,8 @@
       <div class="en">旅のしおり · my little travel notebook</div>
     </div>
     <div class="actions">
-      <button id="btnPrint" class="primary" title="在列印視窗選「另存為 PDF」">匯出 PDF</button>
+      <button id="btnPrint" class="primary" title="含預算、實際花費與分帳。在列印視窗選「另存為 PDF」">匯出 PDF</button>
+      <button id="btnPrintPlain" title="只有行程，不含任何金額，適合分享給旅伴或家人">匯出行程版 PDF</button>
       <button id="btnExport">下載備份</button>
       <button id="btnImport">匯入備份</button>
       <button id="btnReset" class="danger">清空</button>
@@ -503,7 +507,8 @@
 </main>
 
 <nav id="mbar" aria-label="快速操作">
-  <button type="button" data-proxy="btnPrint"><span>⎙</span>匯出PDF</button>
+  <button type="button" data-proxy="btnPrint"><span>⎙</span>完整PDF</button>
+  <button type="button" data-proxy="btnPrintPlain"><span>🗒</span>行程版PDF</button>
   <button type="button" data-proxy="btnExport"><span>⤓</span>下載備份</button>
   <button type="button" data-proxy="btnImport"><span>⤒</span>匯入備份</button>
   <button type="button" id="mTop"><span>↑</span>回到頂部</button>
@@ -1706,7 +1711,9 @@
   });
 
   /* ---------- PDF（瀏覽器列印 → 另存為 PDF） ---------- */
+  let printPlain = false;
   function buildPrint(){
+    if(printPlain) return buildPrintPlain();
     const agg = aggregate(), c = esc(curName()), fx = fxName();
     const catLabel = it => it.kind==="meal" ? ((MEALS.find(m=>m.key===it.meal)||{}).label || "餐") : esc(catOf(it));
     const row = (it, frac, extra) => {
@@ -1762,8 +1769,52 @@
     });
     $("printView").innerHTML = html;
   }
+  /* 行程版：不含任何金額、付款與分帳 */
+  // 行程版：把介紹裡含金額的句子拿掉（以「；」或換行分段）
+  const MONEY_RE = /[¥￥$€£₩]|\d[\d,.]*\s*(元|円|日圓|日幣|台幣|美金|韓元|TWD|NTD|JPY|USD|KRW|EUR)|預算|金額|已付|未付|付清|費用/i;
+  const plainDesc = t => String(t||"").split(/[；;\n]+/).map(x=>x.trim()).filter(x=>x && !MONEY_RE.test(x)).join("；");
+  function buildPrintPlain(){
+    const list = dayList();
+    const catLabel = it => it.kind==="meal" ? ((MEALS.find(m=>m.key===it.meal)||{}).label || "餐") : esc(catOf(it));
+    const row = it => `<tr><td class="t">${esc(it.time)}</td><td style="white-space:nowrap">${catLabel(it)}</td>
+      <td><b>${esc(it.title)||"—"}</b>${plainDesc(it.desc)?`<div class="d">${esc(plainDesc(it.desc))}</div>`:""}</td>
+      <td class="pl">${esc(it.place||"")}</td></tr>`;
+    const head = `<tr><th>時間</th><th>類別</th><th>行程／介紹</th><th>地點</th></tr>`;
+    const stayRange = it => { const d = spreadOf(it); if(!d.length) return "";
+      const out = parseDate(d[d.length-1]); out.setUTCDate(out.getUTCDate()+1);
+      return `${labelDate(d[0])} 入住 ～ ${labelDate(fmt(out))} 退房（${d.length} 晚）`; };
+    let html = `<div class="p-cover"><h1 class="p-title">${esc(state.title)||"旅遊行程"}</h1>
+      <div class="p-sub">${list.length?`${esc(state.start)} ～ ${esc(list[list.length-1])}　共 ${list.length} 天`:""}
+      ${members().length?`　旅伴：${members().map(m=>esc(m.name)).join("、")}`:""}</div>
+      <span class="pill">行程表</span></div>`;
+    // 行程總覽：每天一行
+    html += `<div class="p-day"><h3>行程總覽</h3><table class="p"><tr><th>日期</th><th>主題</th><th>當晚住宿</th></tr>` +
+      list.map((k,i)=>{ const d = state.days[k]||{}; const lg = lodgingOn(k);
+        return `<tr><td style="white-space:nowrap">DAY ${String(i+1).padStart(2,"0")}　${labelDate(k)}</td><td>${esc(d.note||"")}</td><td>${lg?esc(lg.title):"—"}</td></tr>`; }).join("") +
+      `</table></div>`;
+    const stays = allItems().filter(it=>it.kind!=="meal" && it.cat==="住宿" && it.title);
+    const others = state.general.filter(it=>!(it.cat==="住宿") && it.title);
+    if(stays.length || others.length){
+      html += `<div class="p-day"><h3>住宿與行前資訊</h3><table class="p"><tr><th>類別</th><th>名稱／介紹</th><th>日期／地點</th></tr>` +
+        [...stays, ...others].map(it=>`<tr><td style="white-space:nowrap">${catLabel(it)}</td>
+          <td><b>${esc(it.title)}</b>${plainDesc(it.desc)?`<div class="d">${esc(plainDesc(it.desc))}</div>`:""}</td>
+          <td>${it.cat==="住宿"?stayRange(it):""}${it.place?`<div class="d">${esc(it.place)}</div>`:""}</td></tr>`).join("") + `</table></div>`;
+    }
+    list.forEach((k,i)=>{
+      const d = state.days[k]; if(!d) return;
+      const st = dayStops(k).stops, lg = lodgingOn(k);
+      html += `<div class="p-day p-daypage"><h3><span class="dno">DAY ${String(i+1).padStart(2,"0")}</span>${labelDate(k)}</h3>
+        ${d.note?`<div class="p-note">${esc(d.note)}</div>`:""}
+        ${lg?`<div class="p-note">🛏 今晚住宿：${esc(lg.title)}${lg.place?`（${esc(lg.place)}）`:""}</div>`:""}
+        ${st.length>=2?`<div class="p-chart">${chartForDay(k)}</div>`:""}
+        <table class="p it plain">${head}${d.items.map(row).join("")}</table></div>`;
+    });
+    $("printView").innerHTML = html;
+  }
   window.addEventListener("beforeprint", buildPrint);
-  $("btnPrint").onclick = async ()=>{
+  window.addEventListener("afterprint", ()=>{ printPlain = false; });
+  async function doPrint(plain){
+    printPlain = !!plain;
     buildPrint();
     // 等航路圖的底圖載入（最多 6 秒）再開列印視窗
     const urls = [...new Set([...$("printView").querySelectorAll("image")].map(im=>im.getAttribute("href")))];
@@ -1776,7 +1827,9 @@
       $("toast").classList.remove("show");
     }
     try{ window.print(); }catch(err){}
-  };
+  }
+  $("btnPrint").onclick = ()=>doPrint(false);
+  $("btnPrintPlain").onclick = ()=>doPrint(true);
 
   try{ $("gmKey").value = gmKey(); }catch(e){}
   $("gmKey").addEventListener("change", e=>{
